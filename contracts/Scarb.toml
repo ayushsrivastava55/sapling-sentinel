@@ -5,6 +5,7 @@ edition = "2023_10"
 
 [dependencies]
 starknet = ">=2.6.4"
+garaga = { git = "https://github.com/keep-starknet-strange/garaga", branch = "main" }
 
 [lib]
 name = "sapling_sentinel"

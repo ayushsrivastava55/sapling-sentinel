@@ -1,0 +1,6 @@
+[package]
+name = "minimal_test"
+type = "bin"
+authors = [""]
+
+[dependencies]

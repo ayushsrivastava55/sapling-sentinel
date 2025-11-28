@@ -1,6 +1,6 @@
 fn main() {
     tonic_build::configure()
         .build_server(false)
-        .compile(&["proto/compact_formats.proto"], &["proto"])
+        .compile_protos(&["proto/compact_formats.proto"], &["proto"])
         .expect("failed to compile proto");
 }

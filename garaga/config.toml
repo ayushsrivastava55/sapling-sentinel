@@ -1,0 +1,19 @@
+# Sapling Sentinel Garaga configuration (example)
+# Adjust the paths to match your workspace before running the CLI.
+
+[project]
+name = "sapling_sentinel_merkle"
+
+[noir]
+# Relative path to the Noir package (merkle inclusion circuit)
+package_path = "../circuits/merkle_inclusion"
+# Input witness/prover config used by garaga when generating calldata
+prover_toml = "../circuits/merkle_inclusion/Prover.toml"
+
+[garaga]
+# Cairo verifier contract name to generate
+contract_name = "GaragaMerkleVerifier"
+# Output path for the generated Cairo sources
+output_path = "../contracts/src/generated/garaga_merkle.cairo"
+# ABI JSON describing arguments exposed by the verifier (exported for sncast)
+abi_path = "../contracts/src/generated/garaga_merkle.abi.json"

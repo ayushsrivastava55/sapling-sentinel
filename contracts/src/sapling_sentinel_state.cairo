@@ -3,6 +3,7 @@ use starknet::ContractAddress;
 use crate::events::{RootUpdated, NoteVerified};
 use crate::storage::RootMetadata;
 use crate::sapling_sentinel_verifier;
+use core::array::ArrayTrait;
 
 const DEFAULT_WINDOW_SIZE: u64 = 1024_u64;
 
@@ -11,8 +12,8 @@ pub trait ISaplingSentinelState<TContractState> {
     fn get_latest_root(self: @TContractState) -> (u64, felt252);
     fn get_root_by_height(self: @TContractState, height: u64) -> Option<felt252>;
     fn get_window_size(self: @TContractState) -> u64;
-    fn submit_root(ref self: TContractState, new_root: felt252, parent_root: felt252, proof_blob: felt252, z_height: u64);
-    fn verify_note(ref self: TContractState, commitment: felt252, root: felt252, merkle_path_hash: felt252) -> bool;
+    fn submit_root(ref self: TContractState, new_root: felt252, parent_root: felt252, proof_blob: Array<felt252>, z_height: u64);
+    fn verify_note(ref self: TContractState, commitment: felt252, root: felt252, proof_blob: Array<felt252>) -> bool;
     fn set_admin(ref self: TContractState, new_admin: felt252);
 }
 
@@ -21,6 +22,7 @@ mod SaplingSentinelState {
     use super::{RootMetadata, RootUpdated, NoteVerified, DEFAULT_WINDOW_SIZE};
     use starknet::storage::Map;
     use starknet::get_block_timestamp;
+    use core::array::ArrayTrait;
 
     #[storage]
     struct Storage {
@@ -68,7 +70,7 @@ mod SaplingSentinelState {
             self.window_size.read()
         }
 
-        fn submit_root(ref self: ContractState, new_root: felt252, parent_root: felt252, proof_blob: felt252, z_height: u64) {
+        fn submit_root(ref self: ContractState, new_root: felt252, parent_root: felt252, proof_blob: Array<felt252>, z_height: u64) {
             let caller: felt252 = starknet::get_caller_address().into();
             assert(self.admin.read() == caller, 'NOT_AUTHORIZED');
 
@@ -83,7 +85,7 @@ mod SaplingSentinelState {
                 assert(parent_root == 0, 'INVALID_GENESIS_PARENT');
             }
 
-            let ok = super::sapling_sentinel_verifier::verify_root_update(new_root, parent_root, proof_blob);
+            let ok = super::sapling_sentinel_verifier::verify_root_update(new_root, parent_root, @proof_blob);
             assert(ok, 'PROOF_INVALID');
 
             self.latest_height.write(z_height);
@@ -96,8 +98,8 @@ mod SaplingSentinelState {
             self.emit(RootUpdated { height: z_height, new_root, parent_root });
         }
 
-        fn verify_note(ref self: ContractState, commitment: felt252, root: felt252, merkle_path_hash: felt252) -> bool {
-            let ok = super::sapling_sentinel_verifier::verify_note_inclusion(commitment, root, merkle_path_hash);
+        fn verify_note(ref self: ContractState, commitment: felt252, root: felt252, proof_blob: Array<felt252>) -> bool {
+            let ok = super::sapling_sentinel_verifier::verify_note_inclusion(commitment, root, @proof_blob);
             self.emit(NoteVerified { commitment, root, valid: ok });
             ok
         }
@@ -137,7 +139,8 @@ mod tests {
     fn test_submit_root_updates_latest() {
         let (dispatcher, addr) = deploy_contract();
         set_contract_address(contract_address_const::<1>());
-        dispatcher.submit_root(2, 0, 3, 1);
+        let mut proof = array![3];
+        dispatcher.submit_root(2, 0, proof, 1);
         let (height, root) = dispatcher.get_latest_root();
         assert(height == 1, 'height did not update');
         assert(root == 2, 'root did not update');

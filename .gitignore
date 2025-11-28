@@ -1,109 +1,12 @@
-# Rust / Cargo (Relayer)
-relayer/target/
-relayer/Cargo.lock
-**/*.rs.bk
-*.pdb
-
-# Cairo / Starknet / Scarb (Contracts)
-contracts/target/
-contracts/Scarb.lock
-**/scarb-cache/
-
-# Noir (Circuits)
-circuits/**/target/
-circuits/**/proofs/
-circuits/**/Verifier.toml
-circuits/**/Prover.toml.bak
-circuits/**/*.acir
-circuits/**/*.json
-circuits/**/*.txt
-
 # Build artifacts
-*.so
-*.dylib
-*.dll
-*.a
-*.lib
+circuits/**/target/
+contracts/src/generated/
+contracts/target/
+bb.tar.gz
 
-# IDEs and Editors
+# OS files
+.DS_Store
+
+# IDE files
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
-.DS_Store
-*.sublime-project
-*.sublime-workspace
-.cursorrules
-
-# Environment files
-.env
-.env.local
-.env.*.local
-*.key
-*.pem
-secrets.toml
-
-# Logs
-*.log
-logs/
-relayer/*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# OS
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# Dependencies
-node_modules/
-package-lock.json
-yarn.lock
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-*.temp
-*.cache
-
-# Documentation build
-docs/_build/
-site/
-
-# Test coverage
-coverage/
-*.coverage
-.nyc_output/
-
-# Python (if any scripts)
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-
-# Starknet account files (keep templates only)
-*-account.json
-!example-account.json
-
-# Deployment artifacts (keep in commits, but mark)
-# Remove this if you want to gitignore deployments
-# deployments/*.json
-
-# Generated proofs and verification keys (can be large)
-*.proof
-*.vk
-
-# Local configuration
-relayer/config/local.toml
-relayer/config/*.local.toml
-relayer/persistence/*.db
-relayer/persistence/*.sqlite

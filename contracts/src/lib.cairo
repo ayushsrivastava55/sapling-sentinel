@@ -1,6 +1,7 @@
-mod sapling_sentinel_state;
-mod sapling_sentinel_verifier;
-mod events;
-mod storage;
+// Sapling Sentinel Contracts
 
-use sapling_sentinel_state::SaplingSentinelState;
+pub mod storage;
+pub mod events;
+pub mod sapling_sentinel_state;
+pub mod sapling_sentinel_verifier;
+pub mod generated_verifier;

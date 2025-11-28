@@ -7,7 +7,7 @@ pub struct Settings {
     pub lightwalletd_endpoint: String,
     pub starknet_rpc_url: String,
     pub contract_address: String,
-    pub prover_endpoint: Option<String>,
+    pub prover_endpoint: Option<String>, // TODO: Used for proof generation service integration
     #[serde(default = "default_poll_interval_secs")]
     pub poll_interval_secs: u64,
     #[serde(default = "default_batch_size")]

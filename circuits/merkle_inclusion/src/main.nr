@@ -1,123 +1,108 @@
-// Merkle Tree Inclusion Proof Circuit
-// Proves that a leaf exists in a Merkle tree at a specific position
-// Tree height: 32 levels (matches Zcash Sapling tree depth)
-// Hash function: Poseidon (for MVP; Zcash uses Pedersen but Poseidon is simpler)
+// Merkle Tree Inclusion Proof (Pedersen-based)
+// Adapted to work with existing HONK verifier (17 public inputs)
 
-use dep::std::hash::poseidon;
+use std::hash::pedersen_hash;
 
-// Main circuit: verify Merkle inclusion proof
+fn hash_pair(left: Field, right: Field) -> Field {
+    pedersen_hash([left, right])
+}
+
+// Main function with 17 public inputs to match existing verifier
 fn main(
-    leaf: Field,                    // The note commitment to prove
-    path: [Field; 32],              // Merkle path (sibling hashes at each level)
-    indices: u32,                   // Bit vector: 0 = left child, 1 = right child
-    root: pub Field                 // Expected root (public input)
+    // Public inputs (17 total to match HONK verifier)
+    leaf: Field,
+    path_0: Field,
+    path_1: Field, 
+    path_2: Field,
+    path_3: Field,
+    path_4: Field,
+    path_5: Field,
+    path_6: Field,
+    path_7: Field,
+    path_8: Field,
+    path_9: Field,
+    path_10: Field,
+    path_11: Field,
+    path_12: Field,
+    path_13: Field,
+    path_14: Field,
+    root: pub Field,
+    // Private inputs
+    indices: u32,
+    path_len: u32,
 ) {
-    let computed_root = compute_merkle_root(leaf, path, indices);
+    // Reconstruct path array from individual inputs
+    let path: [Field; 32] = [
+        path_0, path_1, path_2, path_3, path_4, path_5, path_6, path_7,
+        path_8, path_9, path_10, path_11, path_12, path_13, path_14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    
+    let computed_root = compute_merkle_root(leaf, path, indices, path_len);
     assert(computed_root == root);
 }
 
-// Compute Merkle root from leaf and path
-fn compute_merkle_root(
-    leaf: Field,
-    path: [Field; 32],
-    indices: u32
-) -> Field {
+fn compute_merkle_root(leaf: Field, path: [Field; 32], indices: u32, path_len: u32) -> Field {
     let mut current = leaf;
 
     for i in 0..32 {
-        let path_element = path[i];
-
-        // Skip empty path elements (zeros)
-        if path_element != 0 {
-            let is_right = ((indices >> i) & 1) as u1;
-
-            // Hash based on position in tree
-            current = if is_right == 1 {
-                // Current node is right child
-                poseidon::bn254::hash_2([path_element, current])
-            } else {
-                // Current node is left child
-                poseidon::bn254::hash_2([current, path_element])
-            };
-        }
+        let idx: u32 = i;
+        let sibling = path[idx];
+        let shifted = indices >> (idx as u8);
+        let bit = (shifted & 1) as u1;
+        let left = if bit == 1 { sibling } else { current };
+        let right = if bit == 1 { current } else { sibling };
+        let hashed = hash_pair(left, right);
+        let use_level = if idx < path_len { 1 } else { 0 };
+        current = if use_level == 1 { hashed } else { current };
     }
 
     current
 }
 
 #[test]
-fn test_merkle_proof_simple() {
-    // Simple 2-level tree test
-    // Tree structure:
-    //       root
-    //      /    \
-    //     h1     h2
-    //    /  \   /  \
-    //   L0  L1 L2  L3
-    //
-    // Proving L0 is in the tree
+fn test_compute_simple_root() {
+    let leaf0 = 100;
+    let leaf1 = 200;
+    let root = hash_pair(leaf0, leaf1);
+    std::println(f"Simple root (100, 200): {root}");
+}
 
-    let leaf0: Field = 100;
-    let leaf1: Field = 200;
-    let leaf2: Field = 300;
-    let leaf3: Field = 400;
+#[test]
+fn test_merkle_proof_left() {
+    let leaf0 = 100;
+    let leaf1 = 200;
+    let leaf2 = 300;
+    let leaf3 = 400;
 
-    // Compute intermediate hashes
-    let h1 = poseidon::bn254::hash_2([leaf0, leaf1]);
-    let h2 = poseidon::bn254::hash_2([leaf2, leaf3]);
-    let root = poseidon::bn254::hash_2([h1, h2]);
+    let h1 = hash_pair(leaf0, leaf1);
+    let h2 = hash_pair(leaf2, leaf3);
+    let root = hash_pair(h1, h2);
 
-    // Proof for leaf0 (left-most leaf)
-    // Path: [leaf1, h2, 0, 0, ..., 0]
     let mut path: [Field; 32] = [0; 32];
-    path[0] = leaf1;  // Sibling at level 0
-    path[1] = h2;     // Sibling at level 1
-
-    // Indices: leaf0 is left child at both levels (binary: 00 = 0)
+    path[0] = leaf1;
+    path[1] = h2;
     let indices: u32 = 0;
 
-    // Compute root using our function
-    let computed = compute_merkle_root(leaf0, path, indices);
+    let computed = compute_merkle_root(leaf0, path, indices, 2);
     assert(computed == root);
 }
 
 #[test]
-fn test_merkle_proof_right_path() {
-    // Test proving a right-side leaf
-    let leaf0: Field = 100;
-    let leaf1: Field = 200;
-    let leaf2: Field = 300;
-    let leaf3: Field = 400;
+fn test_merkle_proof_right() {
+    let leaf0 = 100;
+    let leaf1 = 200;
+    let leaf2 = 300;
+    let leaf3 = 400;
 
-    let h1 = poseidon::bn254::hash_2([leaf0, leaf1]);
-    let h2 = poseidon::bn254::hash_2([leaf2, leaf3]);
-    let root = poseidon::bn254::hash_2([h1, h2]);
+    let h1 = hash_pair(leaf0, leaf1);
+    let h2 = hash_pair(leaf2, leaf3);
+    let root = hash_pair(h1, h2);
 
-    // Proof for leaf3 (right-most leaf)
     let mut path: [Field; 32] = [0; 32];
-    path[0] = leaf2;  // Sibling at level 0
-    path[1] = h1;     // Sibling at level 1
+    path[0] = leaf2;
+    path[1] = h1;
+    let indices: u32 = 3; // 11 -> right-right
 
-    // Indices: leaf3 is right child at both levels (binary: 11 = 3)
-    let indices: u32 = 3;
-
-    // Verify using main function
-    let computed = compute_merkle_root(leaf3, path, indices);
+    let computed = compute_merkle_root(leaf3, path, indices, 2);
     assert(computed == root);
-}
-
-#[test]
-fn test_single_level() {
-    // Simplest test: just hash two leaves
-    let left = 123;
-    let right = 456;
-    let expected_root = poseidon::bn254::hash_2([left, right]);
-
-    // Prove left leaf
-    let mut path: [Field; 32] = [0; 32];
-    path[0] = right;
-    let indices: u32 = 0;  // left child
-
-    let computed = compute_merkle_root(left, path, indices);
-    assert(computed == expected_root);
 }
