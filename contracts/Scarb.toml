@@ -1,0 +1,15 @@
+[package]
+name = "sapling_sentinel"
+version = "0.1.0"
+edition = "2023_10"
+
+[dependencies]
+starknet = ">=2.6.4"
+
+[lib]
+name = "sapling_sentinel"
+path = "src/lib.cairo"
+
+[[target.starknet-contract]]
+name = "sapling_sentinel_state"
+

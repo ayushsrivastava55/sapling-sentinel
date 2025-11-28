@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package cash.z.wallet.sdk.rpc;
+
+message Empty {}
+
+message BlockId {
+  uint64 height = 1;
+  bytes hash = 2;
+}
+
+message TreeStateRequest {
+  BlockId block = 1;
+}
+
+message TreeState {
+  string network = 1;
+  uint64 height = 2;
+  bytes hash = 3;
+  bytes sapling_commitment_tree = 4;
+  bytes orchard_commitment_tree = 5;
+  uint64 time = 6;
+}
+
+service CompactTxStreamer {
+  rpc GetLatestBlock(Empty) returns (BlockId);
+  rpc GetTreeState(TreeStateRequest) returns (TreeState);
+}
