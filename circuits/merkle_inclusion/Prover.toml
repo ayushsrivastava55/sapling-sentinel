@@ -1,7 +1,25 @@
 # Test proof inputs for Merkle inclusion
 # Testing a 1-level tree: leaf0=100, leaf1=200, proving leaf0 is in tree
+
+# Public inputs (17 total)
 leaf = "100"
-path = ["200", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+path_0 = "200"
+path_1 = "0"
+path_2 = "0"
+path_3 = "0"
+path_4 = "0"
+path_5 = "0"
+path_6 = "0"
+path_7 = "0"
+path_8 = "0"
+path_9 = "0"
+path_10 = "0"
+path_11 = "0"
+path_12 = "0"
+path_13 = "0"
+path_14 = "0"
+root = "0x17f5eaf467affafd37505d91dba3f17be2f68fac65c0956876ff6f95de955b1d"
+
+# Private inputs
 indices = "0"
 path_len = "1"
-root = "0x17f5eaf467affafd37505d91dba3f17be2f68fac65c0956876ff6f95de955b1d"

@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  # Zcash node (zcashd) - required for lightwalletd
+  zcashd:
+    image: electriccoinco/zcashd:v5.8.0
+    container_name: zcashd
+    volumes:
+      - zcash-data:/home/zcash/.zcash
+      - ./zcash.conf:/home/zcash/.zcash/zcash.conf:ro
+    ports:
+      - "18232:18232" # Testnet RPC port
+    networks:
+      - zcash-network
+    restart: unless-stopped
+    command: ["zcashd", "-testnet"]
+
+  # Lightwalletd - gRPC interface for light clients
+  lightwalletd:
+    image: electriccoinco/lightwalletd:v0.4.17
+    container_name: lightwalletd
+    depends_on:
+      - zcashd
+    volumes:
+      - lightwalletd-data:/srv/lightwalletd/db_volume
+    ports:
+      - "9067:9067" # gRPC port
+    networks:
+      - zcash-network
+    restart: unless-stopped
+    command: >
+      --grpc-bind-addr 0.0.0.0:9067
+      --zcash-conf-path /home/zcash/.zcash/zcash.conf
+      --data-dir /srv/lightwalletd/db_volume
+      --log-file /dev/stdout
+      --log-level 7
+      --no-tls-very-insecure
+
+volumes:
+  zcash-data:
+  lightwalletd-data:
+
+networks:
+  zcash-network:
+    driver: bridge

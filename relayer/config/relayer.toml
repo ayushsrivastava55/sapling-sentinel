@@ -1,6 +1,6 @@
-lightwalletd_endpoint = "https://testnet.lightwalletd.com:9067"
-starknet_rpc_url = "https://free-rpc.net/starknet/goerli"
-contract_address = "0x0"
+lightwalletd_endpoint = "https://localhost:9067"
+starknet_rpc_url = "https://starknet-sepolia.g.alchemy.com/v2/EPijopDlSNcRuk_nI1d3U"
+contract_address = "0x04e6590d5294a35c48231354c3869cf503f45d2db16fbaf9645d1e090943b4b1"
 prover_endpoint = "http://localhost:8080"
 poll_interval_secs = 15
 batch_size = 8

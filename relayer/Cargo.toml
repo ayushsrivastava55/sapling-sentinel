@@ -19,5 +19,12 @@ tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 url = "2"
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 
+# Optional Starknet client (behind feature to keep builds working in offline/dev mode)
+starknet = { version = "0.12", optional = true }
+
+[features]
+default = []
+starknet-rs-client = ["starknet"]
+
 [build-dependencies]
 tonic-build = "0.12"

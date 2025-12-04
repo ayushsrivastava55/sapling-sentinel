@@ -29,7 +29,7 @@ pub async fn run(settings: Settings) -> Result<()> {
             }
             let submission = RootSubmission {
                 new_root: update.new_root.clone(),
-                parent_root: update.parent_root.clone(),
+                parent_root: state.last_root.clone(),
                 proof_blob: update.proof_blob.clone(),
                 height: update.height,
             };
@@ -44,6 +44,7 @@ pub async fn run(settings: Settings) -> Result<()> {
                 break;
             }
             state.last_height = update.height;
+            state.last_root = update.new_root.clone();
             if let Some(path) = settings.persistence_path.as_deref() {
                 if let Err(err) = persistence::save(path, &state).await {
                     error!(?err, "failed to persist state");

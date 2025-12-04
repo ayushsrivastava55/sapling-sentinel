@@ -1,5 +1,6 @@
 mod lightwalletd;
 mod persistence;
+mod prover;
 mod settings;
 mod starknet;
 mod watcher;

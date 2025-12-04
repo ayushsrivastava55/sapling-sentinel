@@ -1,11 +1,15 @@
 [package]
 name = "sapling_sentinel"
 version = "0.1.0"
-edition = "2023_10"
+edition = "2024_07"
 
 [dependencies]
-starknet = ">=2.6.4"
-garaga = { git = "https://github.com/keep-starknet-strange/garaga", branch = "main" }
+starknet = "2.11.4"
+garaga = { git = "https://github.com/keep-starknet-strange/garaga.git", tag = "v0.18.2" }
+
+[cairo]
+sierra-replace-ids = false
+inlining-strategy = 2
 
 [lib]
 name = "sapling_sentinel"
@@ -13,4 +17,15 @@ path = "src/lib.cairo"
 
 [[target.starknet-contract]]
 name = "sapling_sentinel_state"
+casm = true
+casm-add-pythonic-hints = true
 
+[[target.starknet-contract]]
+name = "test_contract"
+casm = true
+casm-add-pythonic-hints = true
+
+[[target.starknet-contract]]
+name = "zcash_bridge"
+casm = true
+casm-add-pythonic-hints = true

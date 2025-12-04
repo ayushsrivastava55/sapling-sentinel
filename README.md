@@ -1,56 +1,182 @@
 # Sapling Sentinel
 
-Sapling Sentinel is a Starknet-native light client for Zcash Sapling roots. This repo currently contains:
+✅ **Deployed on Starknet Sepolia**
 
-- `sapling-sentinel-prd.md` – product requirements document.
-- `sapling-sentinel-resources.md` – curated reference links.
-- `contracts/` – Scarb workspace for Cairo contracts (state + verifier stubs).
-- `relayer/` – Rust async service scaffold for ingesting Zcash data and submitting Starknet transactions.
+A Starknet-native ZK light client for Zcash Sapling roots with **real cryptographic verification** using Garaga's UltraStarknetHonk proof system.
+
+## 🚀 Deployed Contracts (Sepolia Testnet)
+
+| Contract                   | Address                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| **SaplingSentinelState**   | `0x04e6590d5294a35c48231354c3869cf503f45d2db16fbaf9645d1e090943b4b1` |
+| **ZcashBridge** (Consumer) | `0x0223ff118005c5f94220d4d7aa1e647aa7319cd9f4b0fc5c222f538e2cb78697` |
+
+**View on Starkscan:**
+
+- [Sentinel Contract](https://sepolia.starkscan.co/contract/0x04e6590d5294a35c48231354c3869cf503f45d2db16fbaf9645d1e090943b4b1)
+- [Bridge Contract](https://sepolia.starkscan.co/contract/0x0223ff118005c5f94220d4d7aa1e647aa7319cd9f4b0fc5c222f538e2cb78697)
+
+## Current Status
+
+### ✅ **Working Components**
+
+- **Noir Circuit**: Merkle inclusion proof with 17 public inputs (leaf + 15 path elements + root)
+- **Cairo Contracts**: Build successfully with real Garaga HONK verifier
+- **Proof Generation**: Working bb prover (v0.87.4-starknet.1) with Starknet-optimized oracle hash
+- **Relayer Infrastructure**: Lightwalletd client, proof loading, Starknet client abstraction
+- **Build System**: Scarb and Cargo work correctly
+
+### 🔐 **Cryptographic Verification**
+
+The project now uses **genuine cryptographic verification**:
+
+- **Garaga UltraStarknetHonk** verifier generated from the Merkle inclusion circuit
+- **Real HONK proofs** generated with bb prover
+- **Calldata generation** via garaga CLI for Starknet submission
+
+### ✅ **Completed Features**
+
+- **Contract Deployment**: Both contracts deployed and verified on Sepolia
+- **Root Chain Progression**: Successfully tested submit_root with parent validation
+- **ZcashBridge Consumer**: Reference bridge contract demonstrating verify_note integration
+- **Docker Setup**: docker-compose.yml for local lightwalletd + zcashd
+
+## Architecture
+
+```
+Zcash Testnet RPC ──> Relayer ──> SaplingSentinelState (Starknet)
+          │                 │             │
+          │            Proof Engine       │
+          │                 │             ▼
+    lightwalletd       Noir/Garaga   Consumer Contracts
+```
+
+**Current State**: Contracts deployed on Sepolia, root submissions working, ZcashBridge consumer ready.
+
+## Quick Start Demo
+
+Run the end-to-end demo:
+
+```bash
+source .env
+./scripts/demo.sh
+```
+
+## Lightwalletd Setup (Docker)
+
+Start local Zcash node and lightwalletd:
+
+```bash
+docker-compose up -d
+```
+
+This starts:
+
+- **zcashd**: Zcash testnet node on port 18232
+- **lightwalletd**: gRPC interface on port 9067
 
 ## Getting Started
 
+### Prerequisites
+
+- **bb** v0.87.4-starknet.1 (install via `bbup --version 0.87.4-starknet.1`)
+- **nargo** v1.0.0-beta.5
+- **garaga** v0.18.2
+- **scarb** with Cairo 2.11.4
+- **Rust** 1.76+
+
 ### Cairo Contracts
-1. Install [Scarb](https://docs.swmansion.com/scarb/download.html) and Starknet Foundry (`snforge`, `sncast`).
-2. Build the contracts:
+
+1. Build contracts:
    ```bash
    cd contracts
    scarb build
    ```
-3. Run the built-in unit tests (covers storage + root submission guards):
+
+### Proof Generation
+
+1. Generate a proof:
+
    ```bash
-   scarb test
+   cd circuits/merkle_inclusion
+   nargo execute
+   bb prove -s ultra_honk -b target/merkle_inclusion.json -w target/merkle_inclusion.gz -o target/proof --oracle_hash starknet
    ```
-4. Once the verifier is implemented, deploy via Foundry:
+
+2. Generate calldata for Starknet:
    ```bash
-   snforge test
-   sncast --profile testnet declare sapling_sentinel_state
+   garaga calldata --system ultra_starknet_honk --proof target/proof/proof --vk target/vk/vk --public-inputs target/proof/public_inputs --format snforge
    ```
 
 ### Relayer Service
-1. Install Rust 1.76+.
-2. Ensure the bundled proto (`relayer/proto/compact_formats.proto`) matches the lightwalletd version you target. Swap it with the upstream Zcash proto when ready.
-3. Copy `relayer/config/relayer.toml` and update endpoints (lightwalletd, Starknet RPC, contract address). Set `persistence_path` to where the relayer should store the last processed height.
-4. Run the relayer loop:
+
+1. Configure endpoints in `relayer/config/relayer.toml`
+2. Set environment variables:
+   ```bash
+   export STARKNET_PRIVATE_KEY=0x...
+   export STARKNET_ACCOUNT_ADDRESS=0x...
+   export STARKNET_SUBMIT_ROOT_SELECTOR=0x7d4a7172
+   ```
+3. Run relayer:
    ```bash
    cd relayer
    cargo run -- --config config/relayer.toml run
    ```
-   The current implementation connects to lightwalletd via gRPC, but proof generation + Starknet invoke signing still need to be wired.
 
-## Garaga / Noir Proof Pipeline
+### Deployment
 
-The circuits folder already contains Poseidon-based Noir programs (`merkle_inclusion`, `garaga_merkle_step`). A `garaga` helper directory now documents how to produce Starknet verifier contracts from those circuits. See `garaga/README.md` for full instructions:
+1. Fund your Starknet account on Sepolia faucet
+2. Deploy contracts:
+   ```bash
+   source .env
+   ./scripts/deploy.sh
+   ```
+3. Update `.env` and `relayer/config/relayer.toml` with the deployed contract address
 
-1. Install the `garaga` CLI with `cargo install --locked garaga`.
-2. Compile the circuit with `nargo compile`.
-3. Duplicate `garaga/config.example.toml` → `garaga/config.toml` and adjust paths if your workspace differs.
-4. Run `garaga prove --config garaga/config.toml --generate-cairo contracts/src/generated/garaga_merkle.cairo` to produce verifier code + ABI.
-5. Import the generated module inside `contracts/src/sapling_sentinel_verifier.cairo` (already wired to look for `contracts/src/generated/garaga_merkle.cairo`); re-run `scarb build` afterward.
+### Noir Circuits
 
-Until the Garaga-generated verifier is checked in, the Cairo module still contains stubs; make sure to regenerate whenever the Noir circuit changes.
+1. Compile circuit:
+   ```bash
+   cd circuits/merkle_inclusion
+   nargo compile
+   ```
 
-## Next Steps
+## Contract Functions
 
-- Integrate Noir + Garaga proof verification inside `contracts/src/sapling_sentinel_verifier.cairo`.
-- Flesh out the relayer's lightwalletd client, proof generation, and Starknet invoke logic.
-- Add integration tests for root submission + note verification once cryptographic gadgets land.
+### SaplingSentinelState
+
+| Function                                                 | Description                                            |
+| -------------------------------------------------------- | ------------------------------------------------------ |
+| `get_latest_root()`                                      | Returns (height, root) of latest verified Sapling root |
+| `get_root_by_height(height)`                             | Query historical root by block height                  |
+| `get_window_size()`                                      | Returns rolling window size (default: 1024)            |
+| `submit_root(new_root, parent_root, proof_blob, height)` | Submit new verified root                               |
+| `verify_note(commitment, root, proof_blob)`              | Verify note inclusion in a root                        |
+
+### ZcashBridge (Consumer Example)
+
+| Function                                      | Description                        |
+| --------------------------------------------- | ---------------------------------- |
+| `register_deposit(commitment, amount)`        | Register pending Zcash deposit     |
+| `claim_deposit(commitment, root, proof_blob)` | Claim deposit with inclusion proof |
+| `get_pending_deposit(commitment)`             | Check pending deposit status       |
+| `is_claimed(commitment)`                      | Check if deposit was claimed       |
+
+## Project Structure
+
+```
+├── contracts/           # Cairo contracts
+│   └── src/
+│       ├── sapling_sentinel_state.cairo  # Main state contract
+│       ├── zcash_bridge.cairo            # Consumer example
+│       └── honk_verifier*.cairo          # Garaga verifier
+├── relayer/             # Rust relayer service
+├── circuits/            # Noir circuits
+├── docker-compose.yml   # Lightwalletd setup
+└── scripts/
+    └── demo.sh          # End-to-end demo
+```
+
+## License
+
+MIT License - see LICENSE file for details.

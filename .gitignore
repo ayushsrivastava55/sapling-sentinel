@@ -1,12 +1,51 @@
 # Build artifacts
 circuits/**/target/
-contracts/src/generated/
 contracts/target/
-bb.tar.gz
+contracts/src/generated/
+relayer/target/
+**/*.rs.bk
+
+# Proof artifacts
+proof_calldata.txt
+*.proof
+*.vk
+
+# Environment and Secrets
+.env
+.sncast_account.json
+contracts/accounts/
+relayer-data/
+keystore*.json
+account*.json
+devkey.json
+# Garaga config (user-specific)
+garaga/config.toml
+
+# Starknet Foundry
+.starknet_accounts.json
+
+# Scarb
+.scarb/
+
+# Docker / Zcash Data
+zcash-data/
+lightwalletd-data/
+*.log
 
 # OS files
 .DS_Store
+.AppleDouble
+.LSOverride
 
 # IDE files
 .vscode/
 .idea/
+*.swp
+*.swo
+
+# Node.js
+demo-ui/node_modules/
+demo-ui/package-lock.json
+demo-ui/.next/
+demo-ui/out/
+demo-ui/build/

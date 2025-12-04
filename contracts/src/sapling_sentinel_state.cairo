@@ -5,8 +5,9 @@ use crate::storage::RootMetadata;
 use crate::sapling_sentinel_verifier;
 use core::array::ArrayTrait;
 
-const DEFAULT_WINDOW_SIZE: u64 = 1024_u64;
+const DEFAULT_WINDOW_SIZE: u64 = 1025_u64;
 
+// Force fresh declare - Wed Dec 4 12:16:30 UTC 2025
 #[starknet::interface]
 pub trait ISaplingSentinelState<TContractState> {
     fn get_latest_root(self: @TContractState) -> (u64, felt252);
@@ -15,12 +16,13 @@ pub trait ISaplingSentinelState<TContractState> {
     fn submit_root(ref self: TContractState, new_root: felt252, parent_root: felt252, proof_blob: Array<felt252>, z_height: u64);
     fn verify_note(ref self: TContractState, commitment: felt252, root: felt252, proof_blob: Array<felt252>) -> bool;
     fn set_admin(ref self: TContractState, new_admin: felt252);
+    fn get_version(self: @TContractState) -> u64;
 }
 
 #[starknet::contract]
 mod SaplingSentinelState {
     use super::{RootMetadata, RootUpdated, NoteVerified, DEFAULT_WINDOW_SIZE};
-    use starknet::storage::Map;
+    use starknet::storage::{Map, StoragePointerReadAccess, StoragePointerWriteAccess, StorageMapReadAccess, StorageMapWriteAccess};
     use starknet::get_block_timestamp;
     use core::array::ArrayTrait;
 
@@ -41,11 +43,8 @@ mod SaplingSentinelState {
     }
 
     #[constructor]
-    fn constructor(ref self: ContractState, admin: felt252, window_size: Option<u64>) {
-        self.window_size.write(match window_size {
-            Option::Some(value) => value,
-            Option::None => DEFAULT_WINDOW_SIZE,
-        });
+    fn constructor(ref self: ContractState, admin: felt252, window_size: u64) {
+        self.window_size.write(window_size);
         self.latest_height.write(0);
         self.latest_root.write(0);
         self.admin.write(admin);
@@ -71,6 +70,9 @@ mod SaplingSentinelState {
         }
 
         fn submit_root(ref self: ContractState, new_root: felt252, parent_root: felt252, proof_blob: Array<felt252>, z_height: u64) {
+            // Security guard: Ensure we're using real cryptographic verification
+            assert(!super::sapling_sentinel_verifier::verifier_is_insecure(), 'INSECURE_VERIFIER_STUB');
+            
             let caller: felt252 = starknet::get_caller_address().into();
             assert(self.admin.read() == caller, 'NOT_AUTHORIZED');
 
@@ -85,6 +87,7 @@ mod SaplingSentinelState {
                 assert(parent_root == 0, 'INVALID_GENESIS_PARENT');
             }
 
+            assert(!super::sapling_sentinel_verifier::verifier_is_insecure(), 'INSECURE_VERIFIER_STUB');
             let ok = super::sapling_sentinel_verifier::verify_root_update(new_root, parent_root, @proof_blob);
             assert(ok, 'PROOF_INVALID');
 
@@ -99,6 +102,7 @@ mod SaplingSentinelState {
         }
 
         fn verify_note(ref self: ContractState, commitment: felt252, root: felt252, proof_blob: Array<felt252>) -> bool {
+            assert(!super::sapling_sentinel_verifier::verifier_is_insecure(), 'INSECURE_VERIFIER_STUB');
             let ok = super::sapling_sentinel_verifier::verify_note_inclusion(commitment, root, @proof_blob);
             self.emit(NoteVerified { commitment, root, valid: ok });
             ok
@@ -108,6 +112,10 @@ mod SaplingSentinelState {
             let caller: felt252 = starknet::get_caller_address().into();
             assert(self.admin.read() == caller, 'NOT_AUTHORIZED');
             self.admin.write(new_admin);
+        }
+
+        fn get_version(self: @ContractState) -> u64 {
+            1_u64
         }
     }
 }

@@ -5,12 +5,13 @@ use tokio::fs;
 #[derive(Debug, Serialize, Deserialize, Default, Clone)]
 pub struct RelayerState {
     pub last_height: u64,
+    pub last_root: String,
 }
 
 pub async fn load(path: &str) -> Result<RelayerState> {
     match fs::read(path).await {
         Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
-        Err(_) => Ok(RelayerState::default()),
+        Err(_) => Ok(RelayerState { last_height: 0, last_root: "0x0".to_string() }),
     }
 }
 

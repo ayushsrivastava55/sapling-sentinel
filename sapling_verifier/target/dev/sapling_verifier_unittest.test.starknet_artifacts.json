@@ -1,0 +1,1 @@
+{"version":1,"contracts":[{"id":"hcqediqo1jjti","package_name":"sapling_verifier","contract_name":"UltraStarknetHonkVerifier","module_path":"sapling_verifier::honk_verifier::UltraStarknetHonkVerifier","artifacts":{"sierra":"sapling_verifier_unittest_UltraStarknetHonkVerifier.test.contract_class.json","casm":null}}]}

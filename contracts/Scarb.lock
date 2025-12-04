@@ -2,17 +2,9 @@
 version = 1
 
 [[package]]
-name = "corelib_imports"
-version = "0.1.2"
-source = "git+https://github.com/keep-starknet-strange/garaga?branch=main#128f704fb4c3a1fe714b304d37365c728b720730"
-
-[[package]]
 name = "garaga"
-version = "1.0.0"
-source = "git+https://github.com/keep-starknet-strange/garaga?branch=main#128f704fb4c3a1fe714b304d37365c728b720730"
-dependencies = [
- "corelib_imports",
-]
+version = "0.18.2"
+source = "git+https://github.com/keep-starknet-strange/garaga.git?tag=v0.18.2#ffb90e533497121ffa5284c7362dc56fa10b18c6"
 
 [[package]]
 name = "sapling_sentinel"
